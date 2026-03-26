@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daredevil Wrapper Fixed Popups</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    font-family: Arial, Helvetica, sans-serif;
+    background: #000;
+    color: #fff;
+  }
+  #app {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: #000;
+  }
+  #game {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    z-index: 1;
+    background: #000;
+  }
+  #armScreen {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0,0,0,.7);
+    padding: 24px;
+  }
+  #armCard {
+    max-width: 760px;
+    width: min(92vw, 760px);
+    background: rgba(20,20,20,.95);
+    border: 1px solid rgba(255,255,255,.15);
+    border-radius: 18px;
+    padding: 24px;
+    text-align: center;
+    box-shadow: 0 18px 40px rgba(0,0,0,.45);
+  }
+  #armCard h1 {
+    margin: 0 0 12px 0;
+    font-size: 34px;
+  }
+  #armCard p {
+    margin: 10px 0;
+    font-size: 18px;
+    line-height: 1.45;
+  }
+  #startBtn {
+    margin-top: 14px;
+    padding: 14px 22px;
+    font-size: 18px;
+    font-weight: 700;
+    background: #b30000;
+    color: #fff;
+    border: 0;
+    border-radius: 12px;
+    cursor: pointer;
+  }
+  #statusBar {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 4;
+    padding: 10px 14px;
+    background: rgba(0,0,0,.7);
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,.15);
+    font-size: 14px;
+    font-weight: 700;
+  }
+  #overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(0,0,0,.9);
+  }
+  #overlayCard {
+    width: min(1000px, 94vw);
+    max-height: 90vh;
+    overflow: auto;
+    background: #111;
+    border: 1px solid rgba(255,255,255,.15);
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: 0 22px 60px rgba(0,0,0,.55);
+  }
+  #questionCount {
+    display: inline-block;
+    margin-bottom: 14px;
+    padding: 8px 12px;
+    background: rgba(179,0,0,.2);
+    border: 1px solid rgba(255,255,255,.15);
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  #question {
+    font-size: 30px;
+    line-height: 1.3;
+    font-weight: 800;
+    margin: 0 0 18px 0;
+  }
+  #answers {
+    display: grid;
+    gap: 12px;
+  }
+  .answerBtn {
+    width: 100%;
+    text-align: left;
+    padding: 16px 18px;
+    font-size: 18px;
+    line-height: 1.4;
+    color: #fff;
+    background: #1e1e1e;
+    border: 1px solid rgba(255,255,255,.15);
+    border-radius: 14px;
+    cursor: pointer;
+  }
+  .answerBtn:hover { background: #2a2a2a; }
+  .answerBtn.correct { background: #114d21; }
+  .answerBtn.wrong { background: #5a1616; }
+  #explanation {
+    display: none;
+    margin-top: 18px;
+    padding: 16px 18px;
+    background: #1a1a1a;
+    border: 1px solid rgba(255,255,255,.15);
+    border-radius: 14px;
+    font-size: 18px;
+    line-height: 1.45;
+  }
+  #done {
+    display: none;
+    text-align: center;
+  }
+  #done h2 {
+    font-size: 34px;
+    margin: 0 0 12px 0;
+  }
+  #restartBtn {
+    margin-top: 16px;
+    padding: 14px 22px;
+    font-size: 18px;
+    font-weight: 700;
+    background: #b30000;
+    color: #fff;
+    border: 0;
+    border-radius: 12px;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <iframe id="game" src="https://www.retrogames.cc/embed/19558-daredevil-e-patience.html" title="Daredevil Game"></iframe>
+
+  <div id="statusBar">Waiting to start</div>
+
+  <div id="armScreen">
+    <div id="armCard">
+      <h1>Daredevil Quiz Wrapper</h1>
+      <p>Click the button or press any key to arm the questions.</p>
+      <p>The first question will appear <strong>30 seconds</strong> after the first action.</p>
+      <button id="startBtn">Start Game and Arm Questions</button>
+    </div>
+  </div>
+
+  <div id="overlay">
+    <div id="overlayCard">
+      <div id="quizPanel">
+        <div id="questionCount"></div>
+        <div id="question"></div>
+        <div id="answers"></div>
+        <div id="explanation"></div>
+      </div>
+      <div id="done">
+        <h2>Questions Complete</h2>
+        <p>You can keep playing, or restart the question cycle.</p>
+        <button id="restartBtn">Restart Questions</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const questions = [{"q": "According to IDEA, how is 'visual impairment' defined?", "choices": ["An impairment in vision that, even with correction, adversely affects a child’s educational performance", "A total lack of light perception that requires Braille for all learning", "A condition that only applies to children with 20/200 vision in both eyes", "Any vision loss that can be fully corrected with standard eyeglasses"], "answer": 0, "explanation": "IDEA defines visual impairment as vision loss that, even when corrected, adversely affects educational performance."}, {"q": "When modifying a running activity for a student who is totally blind, what is a tether?", "choices": ["A long-distance sound source like a clap or a whistle", "A fixed wire that the student follows independently", "A short string or cord held by both the runner and a sighted guide", "A bright shirt worn by a guide for the student to follow visually"], "answer": 2, "explanation": "A tether is a short cord held by runner and guide to maintain alignment while allowing natural movement."}, {"q": "A student is classified as legally blind at which level?", "choices": ["20/200 or less with correction, or a field of vision of less than 20 degrees", "20/100 vision that cannot be corrected by surgery", "10/200 vision in the dominant eye", "Any vision loss after birth that impacts motor skills"], "answer": 0, "explanation": "Legal blindness is 20/200 or less with correction or a visual field under 20 degrees."}, {"q": "Which is a common behavioral sign of visual impairment in PE?", "choices": ["Excessive energy and high-speed running", "Perfect tracking of small, fast-moving objects", "Squinting often, rubbing eyes, or bumping into objects", "Preference for bright glares and loud environments"], "answer": 2, "explanation": "Common signs include squinting, eye rubbing, and bumping into objects."}, {"q": "How does absence of vision affect gait and posture?", "choices": ["Decreased stride length, slower gait speed, reduced single-leg support", "Longer stride to compensate for disorientation", "Increased speed to seek information", "No measurable effect"], "answer": 0, "explanation": "Lack of visual feedback typically leads to shorter, slower, more cautious gait."}, {"q": "What does pre-teaching involve for a student with visual impairment?", "choices": ["Grading on effort rather than performance", "Sitting out the first week", "Skipping units with fast balls", "Teaching layout, equipment, and terminology before participation"], "answer": 3, "explanation": "Pre-teaching covers environment, equipment, and vocabulary before the lesson."}, {"q": "Difference between tactile modeling and physical guidance?", "choices": ["Tactile only for swimming; physical for track", "Physical by peers; tactile only by teacher", "Tactile requires bleeper ball", "Tactile = student feels movement; physical = instructor moves student"], "answer": 3, "explanation": "Tactile modeling lets the student feel the movement; physical guidance moves the student."}, {"q": "Best equipment modification to help track a ball in the air?", "choices": ["Smaller, heavier ball", "Bright/high-contrast ball or add bells/beepers", "Clear ball blending with floor", "Deflated silent ball"], "answer": 1, "explanation": "Use high-contrast colors or sound cues like bells to aid tracking."}, {"q": "Which environmental modification defines boundaries?", "choices": ["Reduce lighting", "Increase background noise", "Remove all floor tape", "Place rope under floor tape to create raised boundary"], "answer": 3, "explanation": "Raised tactile boundaries help students detect edges."}, {"q": "Which Paralympic team game uses a ball with bells and blindfolds?", "choices": ["Beep Baseball", "Blind Soccer", "Goalball", "Tandem Cycling"], "answer": 2, "explanation": "Goalball uses a bell ball and blindfolds to equalize play."}];
+
+let started = false;
+let index = 0;
+let nextTimer = null;
+let locked = false;
+
+const armScreen = document.getElementById("armScreen");
+const overlay = document.getElementById("overlay");
+const questionEl = document.getElementById("question");
+const answersEl = document.getElementById("answers");
+const explanationEl = document.getElementById("explanation");
+const questionCountEl = document.getElementById("questionCount");
+const statusBar = document.getElementById("statusBar");
+const quizPanel = document.getElementById("quizPanel");
+const donePanel = document.getElementById("done");
+
+function setStatus(text) {
+  statusBar.textContent = text;
+}
+
+function armSystem() {
+  if (started) return;
+  started = true;
+  armScreen.style.display = "none";
+  setStatus("Armed. First question in 30 seconds.");
+  clearTimeout(nextTimer);
+  nextTimer = setTimeout(showNextQuestion, 30000);
+}
+
+function showNextQuestion() {
+  clearTimeout(nextTimer);
+  if (index >= questions.length) {
+    showDone();
+    return;
+  }
+
+  const q = questions[index];
+  overlay.style.display = "flex";
+  quizPanel.style.display = "block";
+  donePanel.style.display = "none";
+  explanationEl.style.display = "none";
+  explanationEl.textContent = "";
+  questionCountEl.textContent = `Question ${index + 1} of ${questions.length}`;
+  questionEl.textContent = q.q;
+  answersEl.innerHTML = "";
+  locked = false;
+
+  q.choices.forEach((choice, i) => {
+    const btn = document.createElement("button");
+    btn.className = "answerBtn";
+    btn.innerHTML = `<strong>${String.fromCharCode(65 + i)}.</strong> ${choice}`;
+    btn.onclick = () => chooseAnswer(i);
+    answersEl.appendChild(btn);
+  });
+
+  setStatus(`Question ${index + 1} is on screen.`);
+}
+
+function chooseAnswer(choiceIndex) {
+  if (locked) return;
+  locked = true;
+
+  const q = questions[index];
+  const buttons = [...document.querySelectorAll(".answerBtn")];
+  buttons.forEach((btn, i) => {
+    btn.disabled = true;
+    if (i === q.answer) btn.classList.add("correct");
+    if (i === choiceIndex && i !== q.answer) btn.classList.add("wrong");
+  });
+
+  explanationEl.style.display = "block";
+  explanationEl.innerHTML = `<strong>${choiceIndex === q.answer ? "Correct." : "Incorrect."}</strong> ${q.explanation}<br><br>Resuming in 4 seconds.`;
+  setStatus("Explanation showing. Resuming soon.");
+
+  setTimeout(() => {
+    overlay.style.display = "none";
+    index += 1;
+    if (index >= questions.length) {
+      showDone();
+    } else {
+      setStatus("Back to game. Next question in 15 seconds.");
+      nextTimer = setTimeout(showNextQuestion, 15000);
+    }
+  }, 4000);
+}
+
+function showDone() {
+  overlay.style.display = "flex";
+  quizPanel.style.display = "none";
+  donePanel.style.display = "block";
+  setStatus("All questions completed.");
+}
+
+document.getElementById("restartBtn").onclick = () => {
+  index = 0;
+  overlay.style.display = "none";
+  setStatus("Restarted. Next question in 15 seconds.");
+  clearTimeout(nextTimer);
+  nextTimer = setTimeout(showNextQuestion, 15000);
+};
+
+document.getElementById("startBtn").onclick = armSystem;
+
+document.addEventListener("keydown", armSystem, true);
+document.addEventListener("click", function(e) {
+  if (!started && e.target.id !== "restartBtn") armSystem();
+}, true);
+</script>
+</body>
+</html>
